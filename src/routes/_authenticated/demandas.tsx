@@ -12,6 +12,7 @@ import {
   Search,
   Send,
   User,
+  UserX,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -43,6 +44,11 @@ import {
   priorizarPorPrazoCritico,
 } from "@/lib/prazos-criticos";
 import {
+  estaSemInspetor,
+  filtrarDemandasSemInspetor,
+  rotuloInspetor,
+} from "@/lib/triagem-demanda";
+import {
   INSPETORES,
   SEVERIDADE_CLASS,
   SEVERIDADE_LABEL,
@@ -57,14 +63,23 @@ import {
 import { orgaosQueryOptions, useOrgaos } from "@/lib/orgaos";
 
 export const Route = createFileRoute("/_authenticated/demandas")({
-  validateSearch: (search: Record<string, unknown>): { protocolo?: string; criticas?: boolean; inspetor?: string } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { protocolo?: string; criticas?: boolean; inspetor?: string; semInspetor?: boolean } => {
     const protocolo = typeof search["protocolo"] === "string" ? search["protocolo"].trim() : "";
     const criticas = search["criticas"] === true || search["criticas"] === "true";
     const inspetor = inspetorDaUrl(search["inspetor"]);
-    const resultado: { protocolo?: string; criticas?: boolean; inspetor?: string } = {};
+    const semInspetor = search["semInspetor"] === true || search["semInspetor"] === "true";
+    const resultado: {
+      protocolo?: string;
+      criticas?: boolean;
+      inspetor?: string;
+      semInspetor?: boolean;
+    } = {};
     if (protocolo) resultado.protocolo = protocolo;
     if (criticas) resultado.criticas = true;
     if (inspetor) resultado.inspetor = inspetor;
+    if (semInspetor) resultado.semInspetor = true;
     return resultado;
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(orgaosQueryOptions),
@@ -90,7 +105,12 @@ export const Route = createFileRoute("/_authenticated/demandas")({
 
 function Kanban() {
   const { demandas, mover, registrarRetorno } = useSentinela();
-  const { protocolo: protocoloInicial, criticas: criticasInicial, inspetor: inspetorParam } = Route.useSearch();
+  const {
+    protocolo: protocoloInicial,
+    criticas: criticasInicial,
+    inspetor: inspetorParam,
+    semInspetor: semInspetorInicial,
+  } = Route.useSearch();
   // A URL nunca é fonte de verdade: só aceita inspetores cadastrados.
   const inspetorInicial = inspetorDaUrl(inspetorParam);
   const { data: orgaos = [] } = useOrgaos();
@@ -103,6 +123,7 @@ function Kanban() {
   const [periodoDe, setPeriodoDe] = useState("");
   const [periodoAte, setPeriodoAte] = useState("");
   const [apenasCriticas, setApenasCriticas] = useState(Boolean(criticasInicial));
+  const [apenasSemInspetor, setApenasSemInspetor] = useState(Boolean(semInspetorInicial));
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<Status | null>(null);
   const [aberta, setAberta] = useState<Demanda | null>(null);
@@ -126,10 +147,20 @@ function Kanban() {
     }
   }, [inspetorParam, inspetorInicial]);
 
+  useEffect(() => {
+    if (semInspetorInicial !== undefined) {
+      setApenasSemInspetor(semInspetorInicial);
+    }
+  }, [semInspetorInicial]);
+
   const temBuscaProtocolo = buscaProtocolo.trim().length > 0;
 
   const demandasQuadro = useMemo(() => filtrarDemandasQuadroPrincipal(demandas), [demandas]);
   const totalCriticasQuadro = useMemo(() => filtrarDemandasCriticas(demandasQuadro).length, [demandasQuadro]);
+  const totalSemInspetorQuadro = useMemo(
+    () => filtrarDemandasSemInspetor(demandasQuadro).length,
+    [demandasQuadro],
+  );
 
   const filtradas = useMemo(() => {
     const base = filtrarDemandasPorPeriodoEStatus(
@@ -140,7 +171,8 @@ function Kanban() {
       ),
       { de: periodoDe, ate: periodoAte, status },
     );
-    return apenasCriticas ? filtrarDemandasCriticas(base) : base;
+    const comCriticas = apenasCriticas ? filtrarDemandasCriticas(base) : base;
+    return apenasSemInspetor ? filtrarDemandasSemInspetor(comCriticas) : comCriticas;
   }, [
     demandasQuadro,
     buscaProtocolo,
@@ -150,6 +182,7 @@ function Kanban() {
     periodoDe,
     periodoAte,
     apenasCriticas,
+    apenasSemInspetor,
   ]);
 
   const exportar = async (formato: "PDF" | "CSV") => {
@@ -169,6 +202,7 @@ function Kanban() {
           inspetor !== "todos" ? `Inspetor: ${inspetor}` : null,
           temBuscaProtocolo ? `Protocolo: ${buscaProtocolo.trim()}` : null,
           apenasCriticas ? "Filtro: Prazos críticos" : null,
+          apenasSemInspetor ? "Filtro: Sem inspetor" : null,
         ]
           .filter(Boolean)
           .join(" · ");
@@ -295,13 +329,29 @@ function Kanban() {
           <AlertTriangle className="size-3.5" />
           Prazos críticos ({totalCriticasQuadro})
         </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-pressed={apenasSemInspetor}
+          onClick={() => setApenasSemInspetor((atual) => !atual)}
+          className={
+            apenasSemInspetor
+              ? "border-warning/40 bg-warning-soft text-warning hover:bg-warning-soft/80 hover:text-warning"
+              : "bg-background"
+          }
+        >
+          <UserX className="size-3.5" />
+          Sem inspetor ({totalSemInspetorQuadro})
+        </Button>
         {(temBuscaProtocolo ||
           orgao !== "todos" ||
           inspetor !== "todos" ||
           status !== "todos" ||
           periodoDe ||
           periodoAte ||
-          apenasCriticas) && (
+          apenasCriticas ||
+          apenasSemInspetor) && (
           <Button
             variant="ghost"
             size="sm"
@@ -313,6 +363,7 @@ function Kanban() {
               setPeriodoDe("");
               setPeriodoAte("");
               setApenasCriticas(false);
+              setApenasSemInspetor(false);
             }}
           >
             Limpar filtros
@@ -400,9 +451,19 @@ function Kanban() {
                       <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{d.assunto}</p>
                     )}
                     <div className="mt-3 flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                        <User className="size-3.5 shrink-0" />
-                        <span className="truncate">{d.inspetor}</span>
+                      <span
+                        className={`flex min-w-0 items-center gap-1.5 text-xs ${
+                          estaSemInspetor(d)
+                            ? "font-medium text-warning"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {estaSemInspetor(d) ? (
+                          <UserX className="size-3.5 shrink-0" />
+                        ) : (
+                          <User className="size-3.5 shrink-0" />
+                        )}
+                        <span className="truncate">{rotuloInspetor(d.inspetor)}</span>
                       </span>
                       {d.anexos.length > 0 && (
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -500,6 +561,4 @@ function FiltroSelect({
       </SelectContent>
     </Select>
   );
-}
-
 }

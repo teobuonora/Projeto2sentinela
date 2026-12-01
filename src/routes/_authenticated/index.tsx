@@ -1,6 +1,16 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, ArrowUpRight, CalendarClock, CheckCircle2, Eye, FolderOpen, Search, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  CalendarClock,
+  CheckCircle2,
+  Eye,
+  FolderOpen,
+  Search,
+  UserX,
+  X,
+} from "lucide-react";
 
 
 import { DemandaModal } from "@/components/demanda-modal";
@@ -18,6 +28,7 @@ import {
   filtrarDemandasCriticas,
   priorizarPorPrazoCritico,
 } from "@/lib/prazos-criticos";
+import { filtrarDemandasSemInspetor, rotuloInspetor } from "@/lib/triagem-demanda";
 import {
   SEVERIDADE_CLASS,
   SEVERIDADE_LABEL,
@@ -71,6 +82,7 @@ function Dashboard() {
   }, [busca, demandas]);
 
   const carga = useMemo(() => cargaPorInspetor(ativas), [ativas]);
+  const semInspetorCount = useMemo(() => filtrarDemandasSemInspetor(ativas).length, [ativas]);
   const maxCarga = Math.max(1, ...carga.map((c) => c.total));
 
   const aoSubmeterBusca = (event: FormEvent<HTMLFormElement>) => {
@@ -205,8 +217,22 @@ function Dashboard() {
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="card-elevated border-border lg:col-span-3">
-          <CardHeader>
+          <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Carga de trabalho por inspetor</CardTitle>
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild
+              className={`h-7 px-2 text-xs ${
+                semInspetorCount > 0 ? "bg-warning-soft text-warning hover:bg-warning-soft/80 hover:text-warning" : "text-muted-foreground"
+              }`}
+            >
+              <Link to="/demandas" search={{ semInspetor: true }}>
+                <UserX className="size-3.5" />
+                Sem inspetor ({semInspetorCount})
+                <ArrowUpRight className="size-3.5" />
+              </Link>
+            </Button>
           </CardHeader>
           <CardContent className="space-y-1">
             {carga.map((c) => (
@@ -302,7 +328,7 @@ function Dashboard() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium tabular-nums">{d.protocolo}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {d.orgao} · {d.inspetor}
+                    {d.orgao} · {rotuloInspetor(d.inspetor)}
                   </p>
                 </div>
                 <Badge variant="outline" className={`shrink-0 ${SEVERIDADE_CLASS[severidade(d.prazo)]}`}>
