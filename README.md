@@ -543,7 +543,7 @@ integração entre Lovable e GitHub.
 
 ### 🌐 Aplicação publicada
 
-[Acessar Sentinela VISAT](https://visat-sentinel-hub.lovable.app/)
+[Acessar Sentinela VISAT](https://visat-sentinel-hub.lovable.app/auth)
 
 ---
 
