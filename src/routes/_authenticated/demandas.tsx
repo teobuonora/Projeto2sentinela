@@ -90,7 +90,9 @@ export const Route = createFileRoute("/_authenticated/demandas")({
 
 function Kanban() {
   const { demandas, mover, registrarRetorno } = useSentinela();
-  const { protocolo: protocoloInicial, criticas: criticasInicial, inspetor: inspetorInicial } = Route.useSearch();
+  const { protocolo: protocoloInicial, criticas: criticasInicial, inspetor: inspetorParam } = Route.useSearch();
+  // A URL nunca é fonte de verdade: só aceita inspetores cadastrados.
+  const inspetorInicial = inspetorDaUrl(inspetorParam);
   const { data: orgaos = [] } = useOrgaos();
   const opcoesOrgaos = Array.from(new Set([...orgaos.map((o) => o.nome), ...demandas.map((d) => d.orgao)]))
     .filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -119,10 +121,10 @@ function Kanban() {
   }, [criticasInicial]);
 
   useEffect(() => {
-    if (inspetorInicial !== undefined) {
-      setInspetor(inspetorInicial);
+    if (inspetorParam !== undefined) {
+      setInspetor(inspetorInicial ?? "todos");
     }
-  }, [inspetorInicial]);
+  }, [inspetorParam, inspetorInicial]);
 
   const temBuscaProtocolo = buscaProtocolo.trim().length > 0;
 

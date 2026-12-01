@@ -1,69 +1,74 @@
-import { describe, expect, it } from "vitest";
-
+import { describe, it as test } from "node:test";
+import assert from "node:assert/strict";
 import { cargaPorInspetor, inspetorDaUrl } from "./carga-inspetor";
 import type { Demanda } from "./sentinela-data";
 
 const DATA_REF = "2026-12-01";
 
-function demanda(parcial: Partial<Demanda> & Pick<Demanda, "protocolo" | "inspetor" | "prazo">): Demanda {
+function criarDemanda(
+  id: string,
+  inspetor: string,
+  status: Demanda["status"],
+  prazo: string,
+): Demanda {
   return {
-    id: parcial.protocolo,
+    id,
+    protocolo: `VISAT-2026-${id}`,
     orgao: "MPT",
-    status: "analise",
-    assunto: "Assunto de teste",
+    inspetor,
+    prazo,
+    status,
+    assunto: "Demanda de teste",
     parecer: "",
     anexos: [],
     historico: [],
-    data_encerramento: null,
-    ...parcial,
+    data_encerramento: status === "concluidas" ? DATA_REF : null,
   };
 }
 
-describe("cargaPorInspetor", () => {
-  const demandas = [
-    demanda({ protocolo: "VISAT-2026-00001", inspetor: "João Furtado", prazo: "2026-11-28" }),
-    demanda({ protocolo: "VISAT-2026-00002", inspetor: "João Furtado", prazo: "2026-12-20" }),
-    demanda({ protocolo: "VISAT-2026-00003", inspetor: "Rafael Lins", prazo: "2026-12-04" }),
-    demanda({
-      protocolo: "VISAT-2026-00004",
-      inspetor: "Téo Buonora",
-      prazo: "2026-11-30",
-      status: "concluidas",
-    }),
-  ];
+describe("Carga de trabalho por inspetor", () => {
+  const atrasada = criarDemanda("001", "João Furtado", "atendimento", "2026-11-28");
+  const noPrazo = criarDemanda("002", "João Furtado", "recebidas", "2026-12-20");
+  const atencao = criarDemanda("003", "Rafael Lins", "analise", "2026-12-04");
+  const concluidaAtrasada = criarDemanda("004", "Téo Buonora", "concluidas", "2026-11-30");
+  const arquivadaAtrasada = criarDemanda("005", "Marina Tavares", "arquivada", "2026-11-30");
+  const demandas = [atrasada, noPrazo, atencao, concluidaAtrasada, arquivadaAtrasada];
 
-  it("conta apenas demandas ativas e separa as críticas das atrasadas", () => {
+  test("conta apenas demandas ativas e separa as críticas das atrasadas", () => {
     const carga = cargaPorInspetor(demandas, DATA_REF);
     const joao = carga.find((c) => c.nome === "João Furtado");
     const rafael = carga.find((c) => c.nome === "Rafael Lins");
     const teo = carga.find((c) => c.nome === "Téo Buonora");
+    const marina = carga.find((c) => c.nome === "Marina Tavares");
 
-    expect(joao?.total).toBe(2);
-    expect(joao?.criticas).toBe(1);
-    expect(joao?.vencidas).toBe(1);
+    assert.equal(joao?.total, 2);
+    assert.equal(joao?.criticas, 1);
+    assert.equal(joao?.vencidas, 1);
 
-    expect(rafael?.total).toBe(1);
-    expect(rafael?.criticas).toBe(1);
-    expect(rafael?.vencidas).toBe(0);
+    assert.equal(rafael?.total, 1);
+    assert.equal(rafael?.criticas, 1);
+    assert.equal(rafael?.vencidas, 0);
 
-    expect(teo?.total).toBe(0);
-    expect(teo?.criticas).toBe(0);
+    assert.equal(teo?.total, 0);
+    assert.equal(teo?.criticas, 0);
+    assert.equal(marina?.total, 0);
+    assert.equal(marina?.criticas, 0);
   });
 
-  it("ordena da maior carga para a menor", () => {
+  test("ordena da maior carga para a menor", () => {
     const carga = cargaPorInspetor(demandas, DATA_REF);
-    expect(carga[0]?.nome).toBe("João Furtado");
+    assert.equal(carga[0]?.nome, "João Furtado");
     const totais = carga.map((c) => c.total);
-    expect([...totais].sort((a, b) => b - a)).toEqual(totais);
+    assert.deepEqual(totais, [...totais].sort((a, b) => b - a));
   });
 });
 
-describe("inspetorDaUrl", () => {
-  it("aceita somente inspetores cadastrados", () => {
-    expect(inspetorDaUrl("Rafael Lins")).toBe("Rafael Lins");
-    expect(inspetorDaUrl("  Marina Tavares  ")).toBe("Marina Tavares");
-    expect(inspetorDaUrl("Inspetor Fantasma")).toBeNull();
-    expect(inspetorDaUrl(undefined)).toBeNull();
-    expect(inspetorDaUrl(42)).toBeNull();
+describe("Inspetor vindo da URL", () => {
+  test("aceita somente inspetores cadastrados", () => {
+    assert.equal(inspetorDaUrl("Rafael Lins"), "Rafael Lins");
+    assert.equal(inspetorDaUrl("  Marina Tavares  "), "Marina Tavares");
+    assert.equal(inspetorDaUrl("Inspetor Fantasma"), null);
+    assert.equal(inspetorDaUrl(undefined), null);
+    assert.equal(inspetorDaUrl(42), null);
   });
 });
