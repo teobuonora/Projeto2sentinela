@@ -21,4 +21,3 @@ export function correspondeAoProtocolo(protocolo: string, termo: string): boolea
 export function filtrarDemandasPorProtocolo(demandas: Demanda[], termo: string): Demanda[] {
   if (!termo.trim()) return demandas;
   return demandas.filter((d) => correspondeAoProtocolo(d.protocolo, termo));
-}
