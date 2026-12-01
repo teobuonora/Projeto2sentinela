@@ -1,6 +1,8 @@
+
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowUpRight, CalendarClock, CheckCircle2, Eye, FolderOpen, Search, X } from "lucide-react";
+
 
 import { DemandaModal } from "@/components/demanda-modal";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +22,7 @@ import {
   INSPETORES,
   SEVERIDADE_CLASS,
   SEVERIDADE_LABEL,
+
   formatarData,
   labelStatus,
   severidade,
