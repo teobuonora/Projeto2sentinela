@@ -562,6 +562,3 @@ function FiltroSelect({
     </Select>
   );
 }
-
-  );
-}
