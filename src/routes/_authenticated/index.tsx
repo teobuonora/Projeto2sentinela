@@ -1,5 +1,5 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowUpRight, CalendarClock, CheckCircle2, Eye, FolderOpen, Search, X } from "lucide-react";
 
 import { DemandaModal } from "@/components/demanda-modal";
@@ -42,6 +42,7 @@ export const Route = createFileRoute("/_authenticated/")({
 
 function Dashboard() {
   const { demandas } = useSentinela();
+  const navigate = useNavigate();
   const [busca, setBusca] = useState("");
   const [selecionada, setSelecionada] = useState<Demanda | null>(null);
   const [modalAberta, setModalAberta] = useState(false);
@@ -61,6 +62,13 @@ function Dashboard() {
   })).sort((a, b) => b.total - a.total);
   const maxCarga = Math.max(1, ...carga.map((c) => c.total));
 
+  const aoSubmeterBusca = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const termo = busca.trim();
+    if (!termo) return;
+    void navigate({ to: "/demandas", search: { protocolo: termo } });
+  };
+
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -74,7 +82,7 @@ function Dashboard() {
 
       <Card className="card-elevated border-border">
         <CardContent className="space-y-3 pt-6">
-          <div className="relative">
+          <form onSubmit={aoSubmeterBusca} className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={busca}
@@ -93,7 +101,7 @@ function Dashboard() {
                 <X className="size-4" />
               </button>
             )}
-          </div>
+          </form>
           {busca && (
             <div className="divide-y divide-border rounded-lg border border-border">
               {resultados.length === 0 && (
