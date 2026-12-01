@@ -28,4 +28,8 @@ export function filtrarDemandasSemInspetor<T extends Pick<Demanda, "inspetor" | 
 export function rotuloInspetor(inspetor: string | null | undefined): string {
   const valor = (inspetor ?? "").trim();
   return estaSemInspetor({ inspetor: valor }) ? "Sem inspetor" : valor;
+
 }
+
+}
+
