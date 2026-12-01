@@ -1,4 +1,8 @@
 
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState, type FormEvent } from "react";
+import { AlertTriangle, ArrowUpRight, CalendarClock, CheckCircle2, Eye, FolderOpen, Search, X } from "lucide-react";
+
   diasRestantes,
   formatarData,
   labelStatus,
