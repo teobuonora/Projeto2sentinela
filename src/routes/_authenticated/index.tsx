@@ -1,5 +1,5 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowUpRight, CalendarClock, CheckCircle2, Eye, FolderOpen, Search, X } from "lucide-react";
 
 import { DemandaModal } from "@/components/demanda-modal";
@@ -10,10 +10,16 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { filtrarDemandasPorProtocolo } from "@/lib/busca-protocolo";
 import {
+  classeDestaqueCritico,
+  ehPrazoCritico,
+  ehPrazoVencido,
+  filtrarDemandasCriticas,
+  priorizarPorPrazoCritico,
+} from "@/lib/prazos-criticos";
+import {
   INSPETORES,
   SEVERIDADE_CLASS,
   SEVERIDADE_LABEL,
-  diasRestantes,
   formatarData,
   labelStatus,
   severidade,
@@ -42,12 +48,19 @@ export const Route = createFileRoute("/_authenticated/")({
 
 function Dashboard() {
   const { demandas } = useSentinela();
+  const navigate = useNavigate();
   const [busca, setBusca] = useState("");
+  const [filtroAlerta, setFiltroAlerta] = useState<"todos" | "vencidos">("todos");
   const [selecionada, setSelecionada] = useState<Demanda | null>(null);
   const [modalAberta, setModalAberta] = useState(false);
 
   const ativas = demandas.filter((d) => d.status !== "concluidas" && d.status !== "arquivada");
-  const criticas = ativas.filter((d) => diasRestantes(d.prazo) <= 5);
+  const criticas = useMemo(() => priorizarPorPrazoCritico(filtrarDemandasCriticas(ativas)), [ativas]);
+  const vencidasCount = useMemo(() => criticas.filter((d) => ehPrazoVencido(d)).length, [criticas]);
+  const alertasVisiveis = useMemo(
+    () => (filtroAlerta === "vencidos" ? criticas.filter((d) => ehPrazoVencido(d)) : criticas),
+    [criticas, filtroAlerta],
+  );
   const concluidas = demandas.filter((d) => d.status === "concluidas");
 
   const resultados = useMemo(() => {
@@ -60,6 +73,13 @@ function Dashboard() {
     total: ativas.filter((d) => d.inspetor === nome).length,
   })).sort((a, b) => b.total - a.total);
   const maxCarga = Math.max(1, ...carga.map((c) => c.total));
+
+  const aoSubmeterBusca = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const termo = busca.trim();
+    if (!termo) return;
+    void navigate({ to: "/demandas", search: { protocolo: termo } });
+  };
 
   return (
     <div className="space-y-6 p-4 sm:p-6">
@@ -74,7 +94,7 @@ function Dashboard() {
 
       <Card className="card-elevated border-border">
         <CardContent className="space-y-3 pt-6">
-          <div className="relative">
+          <form onSubmit={aoSubmeterBusca} className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={busca}
@@ -93,7 +113,7 @@ function Dashboard() {
                 <X className="size-4" />
               </button>
             )}
-          </div>
+          </form>
           {busca && (
             <div className="divide-y divide-border rounded-lg border border-border">
               {resultados.length === 0 && (
@@ -102,7 +122,9 @@ function Dashboard() {
               {resultados.map((d) => (
                 <div
                   key={d.id}
-                  className="flex flex-wrap items-center justify-between gap-2 p-3 transition-colors hover:bg-accent/40"
+                  className={`flex flex-wrap items-center justify-between gap-2 p-3 transition-colors hover:bg-accent/40 ${
+                    ehPrazoCritico(d) ? classeDestaqueCritico(d) : ""
+                  }`}
                 >
                   <button
                     type="button"
@@ -203,30 +225,67 @@ function Dashboard() {
         <Card className="card-elevated border-border lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Prazos em alerta</CardTitle>
-            <CalendarClock className="size-4 text-muted-foreground" />
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" asChild className="h-7 px-2 text-xs text-primary">
+                <Link to="/demandas" search={{ criticas: true }}>
+                  Ver no quadro
+                  <ArrowUpRight className="size-3.5" />
+                </Link>
+              </Button>
+              <CalendarClock className="size-4 text-muted-foreground" />
+            </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            {criticas.length === 0 && (
-              <p className="text-sm text-muted-foreground">Nenhum prazo crítico no momento.</p>
-            )}
-            {criticas
-              .sort((a, b) => diasRestantes(a.prazo) - diasRestantes(b.prazo))
-              .map((d) => (
-                <div
-                  key={d.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-border p-3"
+            {criticas.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar prazos em alerta">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={filtroAlerta === "todos" ? "secondary" : "ghost"}
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() => setFiltroAlerta("todos")}
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium tabular-nums">{d.protocolo}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {d.orgao} · {d.inspetor}
-                    </p>
-                  </div>
-                  <Badge variant="outline" className={SEVERIDADE_CLASS[severidade(d.prazo)]}>
-                    {SEVERIDADE_LABEL[severidade(d.prazo)]}
-                  </Badge>
+                  Todos críticos ({criticas.length})
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={filtroAlerta === "vencidos" ? "secondary" : "ghost"}
+                  className={`h-7 px-2.5 text-xs ${filtroAlerta === "vencidos" ? "bg-danger-soft text-danger hover:bg-danger-soft/80" : ""}`}
+                  onClick={() => setFiltroAlerta("vencidos")}
+                >
+                  Atrasados ({vencidasCount})
+                </Button>
+              </div>
+            )}
+            {alertasVisiveis.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                {filtroAlerta === "vencidos"
+                  ? "Nenhuma demanda atrasada no momento."
+                  : "Nenhum prazo crítico no momento."}
+              </p>
+            )}
+            {alertasVisiveis.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => {
+                  setSelecionada(d);
+                  setModalAberta(true);
+                }}
+                className={`flex w-full items-center justify-between gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:bg-accent/40 ${classeDestaqueCritico(d)}`}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium tabular-nums">{d.protocolo}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {d.orgao} · {d.inspetor}
+                  </p>
                 </div>
-              ))}
+                <Badge variant="outline" className={`shrink-0 ${SEVERIDADE_CLASS[severidade(d.prazo)]}`}>
+                  {SEVERIDADE_LABEL[severidade(d.prazo)]} · {formatarData(d.prazo)}
+                </Badge>
+              </button>
+            ))}
           </CardContent>
         </Card>
       </div>
