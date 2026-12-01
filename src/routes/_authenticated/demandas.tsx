@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { filtrarDemandasPorProtocolo } from "@/lib/busca-protocolo";
 import { filtrarDemandasQuadroPrincipal } from "@/lib/arquivamento-demanda";
+import { inspetorDaUrl } from "@/lib/carga-inspetor";
 import { filtrarDemandasPorPeriodoEStatus } from "@/lib/exportar-relatorio";
 import {
   classeDestaqueCritico,
@@ -56,12 +57,14 @@ import {
 import { orgaosQueryOptions, useOrgaos } from "@/lib/orgaos";
 
 export const Route = createFileRoute("/_authenticated/demandas")({
-  validateSearch: (search: Record<string, unknown>): { protocolo?: string; criticas?: boolean } => {
+  validateSearch: (search: Record<string, unknown>): { protocolo?: string; criticas?: boolean; inspetor?: string } => {
     const protocolo = typeof search["protocolo"] === "string" ? search["protocolo"].trim() : "";
     const criticas = search["criticas"] === true || search["criticas"] === "true";
-    const resultado: { protocolo?: string; criticas?: boolean } = {};
+    const inspetor = inspetorDaUrl(search["inspetor"]);
+    const resultado: { protocolo?: string; criticas?: boolean; inspetor?: string } = {};
     if (protocolo) resultado.protocolo = protocolo;
     if (criticas) resultado.criticas = true;
+    if (inspetor) resultado.inspetor = inspetor;
     return resultado;
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(orgaosQueryOptions),
@@ -87,13 +90,13 @@ export const Route = createFileRoute("/_authenticated/demandas")({
 
 function Kanban() {
   const { demandas, mover, registrarRetorno } = useSentinela();
-  const { protocolo: protocoloInicial, criticas: criticasInicial } = Route.useSearch();
+  const { protocolo: protocoloInicial, criticas: criticasInicial, inspetor: inspetorInicial } = Route.useSearch();
   const { data: orgaos = [] } = useOrgaos();
   const opcoesOrgaos = Array.from(new Set([...orgaos.map((o) => o.nome), ...demandas.map((d) => d.orgao)]))
     .filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
   const [buscaProtocolo, setBuscaProtocolo] = useState(protocoloInicial ?? "");
   const [orgao, setOrgao] = useState("todos");
-  const [inspetor, setInspetor] = useState("todos");
+  const [inspetor, setInspetor] = useState(inspetorInicial ?? "todos");
   const [status, setStatus] = useState("todos");
   const [periodoDe, setPeriodoDe] = useState("");
   const [periodoAte, setPeriodoAte] = useState("");
@@ -114,6 +117,12 @@ function Kanban() {
       setApenasCriticas(criticasInicial);
     }
   }, [criticasInicial]);
+
+  useEffect(() => {
+    if (inspetorInicial !== undefined) {
+      setInspetor(inspetorInicial);
+    }
+  }, [inspetorInicial]);
 
   const temBuscaProtocolo = buscaProtocolo.trim().length > 0;
 

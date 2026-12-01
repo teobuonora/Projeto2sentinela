@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { cargaPorInspetor } from "@/lib/carga-inspetor";
 import { filtrarDemandasPorProtocolo } from "@/lib/busca-protocolo";
 import {
   classeDestaqueCritico,
@@ -18,7 +19,6 @@ import {
   priorizarPorPrazoCritico,
 } from "@/lib/prazos-criticos";
 import {
-  INSPETORES,
   SEVERIDADE_CLASS,
   SEVERIDADE_LABEL,
 
@@ -70,10 +70,7 @@ function Dashboard() {
     return filtrarDemandasPorProtocolo(demandas, busca);
   }, [busca, demandas]);
 
-  const carga = INSPETORES.map((nome) => ({
-    nome,
-    total: ativas.filter((d) => d.inspetor === nome).length,
-  })).sort((a, b) => b.total - a.total);
+  const carga = useMemo(() => cargaPorInspetor(ativas), [ativas]);
   const maxCarga = Math.max(1, ...carga.map((c) => c.total));
 
   const aoSubmeterBusca = (event: FormEvent<HTMLFormElement>) => {
@@ -211,15 +208,40 @@ function Dashboard() {
           <CardHeader>
             <CardTitle className="text-base">Carga de trabalho por inspetor</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-1">
             {carga.map((c) => (
-              <div key={c.nome} className="space-y-1.5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium">{c.nome}</span>
-                  <span className="text-muted-foreground">{c.total} demandas ativas</span>
+              <button
+                key={c.nome}
+                type="button"
+                onClick={() => void navigate({ to: "/demandas", search: { inspetor: c.nome } })}
+                aria-label={`Abrir demandas de ${c.nome} no quadro${
+                  c.criticas > 0 ? ` · ${c.criticas} com prazo crítico` : ""
+                }`}
+                className="-mx-2 w-full space-y-1.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-accent/40"
+              >
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="flex min-w-0 items-center gap-2 font-medium">
+                    <span className="truncate">{c.nome}</span>
+                    {c.criticas > 0 && (
+                      <span
+                        className={`flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${
+                          c.vencidas > 0 ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning"
+                        }`}
+                        title={
+                          c.vencidas > 0
+                            ? `${c.criticas} com prazo crítico, ${c.vencidas} atrasada(s)`
+                            : `${c.criticas} com prazo crítico`
+                        }
+                      >
+                        <AlertTriangle className="size-3" />
+                        {c.criticas}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-muted-foreground">{c.total} demandas ativas</span>
                 </div>
                 <Progress value={(c.total / maxCarga) * 100} className="h-2" />
-              </div>
+              </button>
             ))}
           </CardContent>
         </Card>
