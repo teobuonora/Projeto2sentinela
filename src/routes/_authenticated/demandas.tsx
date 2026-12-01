@@ -490,4 +490,3 @@ function FiltroSelect({
     </Select>
   );
 }
-}

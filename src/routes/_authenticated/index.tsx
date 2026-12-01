@@ -256,18 +256,6 @@ function Dashboard() {
                   className={`h-7 px-2.5 text-xs ${filtroAlerta === "vencidos" ? "bg-danger-soft text-danger hover:bg-danger-soft/80" : ""}`}
                   onClick={() => setFiltroAlerta("vencidos")}
                 >
-
-                >
-                  Todos críticos ({criticas.length})
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={filtroAlerta === "vencidos" ? "secondary" : "ghost"}
-                  className={`h-7 px-2.5 text-xs ${filtroAlerta === "vencidos" ? "bg-danger-soft text-danger hover:bg-danger-soft/80" : ""}`}
-                  onClick={() => setFiltroAlerta("vencidos")}
-                >
-
                   Atrasados ({vencidasCount})
                 </Button>
               </div>
