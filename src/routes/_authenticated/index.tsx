@@ -1,4 +1,3 @@
-
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowUpRight, CalendarClock, CheckCircle2, Eye, FolderOpen, Search, X } from "lucide-react";
@@ -257,6 +256,18 @@ function Dashboard() {
                   className={`h-7 px-2.5 text-xs ${filtroAlerta === "vencidos" ? "bg-danger-soft text-danger hover:bg-danger-soft/80" : ""}`}
                   onClick={() => setFiltroAlerta("vencidos")}
                 >
+
+                >
+                  Todos críticos ({criticas.length})
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={filtroAlerta === "vencidos" ? "secondary" : "ghost"}
+                  className={`h-7 px-2.5 text-xs ${filtroAlerta === "vencidos" ? "bg-danger-soft text-danger hover:bg-danger-soft/80" : ""}`}
+                  onClick={() => setFiltroAlerta("vencidos")}
+                >
+
                   Atrasados ({vencidasCount})
                 </Button>
               </div>
