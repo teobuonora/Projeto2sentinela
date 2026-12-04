@@ -38,16 +38,9 @@ export type Demanda = {
   data_encerramento: string | null;
 };
 
-const hoje = new Date();
-const iso = (offsetDays: number) => {
-  const d = new Date(hoje);
-  d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
-};
-
 export function diasRestantes(prazo: string) {
   const d = new Date(prazo + "T00:00:00");
-  const base = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00");
+  const base = new Date(dataLocalIso() + "T00:00:00");
   return Math.round((d.getTime() - base.getTime()) / 86400000);
 }
 
@@ -80,145 +73,6 @@ export function formatarData(d: string) {
   return `${day}/${m}/${y}`;
 }
 
-const seed: Demanda[] = [
-  {
-    id: "1",
-    protocolo: "VISAT-2026-00841",
-    orgao: "MPT",
-    inspetor: "João Furtado",
-    prazo: iso(-3),
-    status: "analise",
-    assunto: "Inquérito civil - frigorífico zona oeste",
-    parecer: "Aguardando relatório de inspeção in loco realizado em 12/09.",
-    anexos: ["oficio-mpt-841.pdf"],
-    historico: [
-      { data: iso(-12), autor: "Sistema", acao: "Demanda recebida do MPT" },
-      { data: iso(-9), autor: "João Furtado", acao: "Movida para Em Análise" },
-    ],
-    data_encerramento: null,
-  },
-  {
-    id: "2",
-    protocolo: "VISAT-2026-00857",
-    orgao: "TRT",
-    inspetor: "Rafael Lins",
-    prazo: iso(0),
-    status: "atendimento",
-    assunto: "Perícia de insalubridade - construção civil",
-    parecer: "Parecer técnico em redação final.",
-    anexos: ["laudo-preliminar.pdf", "planilha-medicoes.csv"],
-    historico: [
-      { data: iso(-8), autor: "Sistema", acao: "Demanda recebida do TRT" },
-      { data: iso(-4), autor: "Rafael Lins", acao: "Movida para Em Atendimento" },
-    ],
-    data_encerramento: null,
-  },
-  {
-    id: "3",
-    protocolo: "VISAT-2026-00862",
-    orgao: "Sindicato",
-    inspetor: "Téo Buonora",
-    prazo: iso(4),
-    status: "recebidas",
-    assunto: "Denúncia de exposição a agentes químicos",
-    parecer: "",
-    anexos: [],
-    historico: [{ data: iso(-1), autor: "Sistema", acao: "Demanda recebida do Sindicato" }],
-    data_encerramento: null,
-  },
-  {
-    id: "4",
-    protocolo: "VISAT-2026-00863",
-    orgao: "CEREST",
-    inspetor: "Marina Tavares",
-    prazo: iso(12),
-    status: "recebidas",
-    assunto: "Investigação de acidente de trabalho grave",
-    parecer: "",
-    anexos: [],
-    historico: [{ data: iso(-1), autor: "Sistema", acao: "Demanda recebida do CEREST" }],
-    data_encerramento: null,
-  },
-  {
-    id: "5",
-    protocolo: "VISAT-2026-00799",
-    orgao: "MPT",
-    inspetor: "Téo Buonora",
-    prazo: iso(9),
-    status: "atendimento",
-    assunto: "Termo de ajustamento de conduta - call center",
-    parecer: "Vistoria agendada com a empresa para a próxima semana.",
-    anexos: ["tac-visat.pdf"],
-    historico: [{ data: iso(-20), autor: "Sistema", acao: "Demanda recebida do MPT" }],
-    data_encerramento: null,
-  },
-  {
-    id: "6",
-    protocolo: "VISAT-2026-00770",
-    orgao: "Defensoria Pública",
-    inspetor: "Carla Meneses",
-    prazo: iso(2),
-    status: "analise",
-    assunto: "Condições ergonômicas em central de distribuição",
-    parecer: "Solicitada documentação complementar ao empregador.",
-    anexos: [],
-    historico: [{ data: iso(-15), autor: "Sistema", acao: "Demanda recebida da Defensoria" }],
-    data_encerramento: null,
-  },
-  {
-    id: "7",
-    protocolo: "VISAT-2026-00712",
-    orgao: "TRT",
-    inspetor: "João Furtado",
-    prazo: iso(-25),
-    status: "concluidas",
-    assunto: "Laudo de ruído - metalúrgica",
-    parecer: "Retorno institucional enviado ao TRT em tempo hábil.",
-    anexos: ["relatorio-final.pdf"],
-    historico: [{ data: iso(-30), autor: "João Furtado", acao: "Retorno institucional registrado" }],
-    data_encerramento: iso(-30),
-  },
-  {
-    id: "8",
-    protocolo: "VISAT-2026-00689",
-    orgao: "Sindicato",
-    inspetor: "Rafael Lins",
-    prazo: iso(-40),
-    status: "concluidas",
-    assunto: "Fiscalização de EPIs em cooperativa",
-    parecer: "Demanda concluída e arquivada.",
-    anexos: [],
-    historico: [{ data: iso(-42), autor: "Rafael Lins", acao: "Concluída" }],
-    data_encerramento: iso(-42),
-  },
-  {
-    id: "9",
-    protocolo: "VISAT-2026-00866",
-    orgao: "MPT",
-    inspetor: "Marina Tavares",
-    prazo: iso(6),
-    status: "analise",
-    assunto: "Trabalho em altura - rede de supermercados",
-    parecer: "",
-    anexos: [],
-    historico: [{ data: iso(-2), autor: "Sistema", acao: "Demanda recebida do MPT" }],
-    data_encerramento: null,
-  },
-  {
-    id: "10",
-    protocolo: "VISAT-2026-00868",
-    orgao: "Ministério Público Estadual",
-    inspetor: "Carla Meneses",
-    prazo: iso(1),
-    status: "recebidas",
-    assunto: "Assédio moral organizacional - órgão público",
-    parecer: "",
-    anexos: [],
-    historico: [{ data: iso(0), autor: "Sistema", acao: "Demanda recebida do MPE" }],
-    data_encerramento: null,
-  },
-];
-
 type Ctx = {
   demandas: Demanda[];
   usuarioAtual: string;
@@ -230,7 +84,6 @@ type Ctx = {
 };
 
 const DataContext = createContext<Ctx | null>(null);
-void seed;
 
 type Row = {
   id: string; protocolo: string; orgao: string; inspetor: string; prazo: string;
